@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b35">
+  <meta name="description" content="Pelacak progres hafalan dan murajaah Juz 30.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Tahfiz Tracker</title>
+  <style>
+    :root{--bg:#f3f6f3;--card:#fff;--ink:#172a25;--muted:#64756e;--green:#1c5b4d;--line:#dce6df;--soft:#e8f1eb;--orange:#a45b17}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    header{background:#173b35;color:white;padding:22px 18px 25px;border-radius:0 0 22px 22px}
+    header h1{font-size:23px;margin:0 0 4px} header p{margin:0;color:#d6e7df;font-size:13px}
+    main{max-width:760px;margin:auto;padding:16px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 3px 12px #183b3510}
+    h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+    .stat{background:#ffffff18;border:1px solid #ffffff30;border-radius:12px;padding:10px}
+    .stat strong{display:block;font-size:22px}.stat span{font-size:11px;color:#d6e7df}
+    .bar{height:10px;background:#e5ece7;border-radius:20px;overflow:hidden;margin:10px 0 5px}.bar>i{display:block;height:100%;background:#2e806a;width:0%;transition:width .2s}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+    label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px}
+    input,select,textarea,button{font:inherit} input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd8d0;border-radius:10px;background:white;color:var(--ink)}
+    button{border:0;border-radius:10px;padding:10px 13px;background:var(--green);color:white;font-weight:650;cursor:pointer}
+    button.secondary{background:var(--soft);color:var(--green);border:1px solid #cbded2}
+    button.small{padding:7px 9px;font-size:12px}
+    .surah-list{display:grid;gap:8px}.surah{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);padding:10px;border-radius:11px}
+    .surah strong{display:block}.surah small{color:var(--muted)}
+    .surah select{width:auto;min-width:125px;padding:7px}
+    .notice{background:#fff6e9;border:1px solid #f0d8b5;color:#704511;padding:11px;border-radius:11px;font-size:13px}
+    .schedule-item{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.schedule-item:last-child{border:0}
+    .tag{font-size:11px;background:var(--soft);color:var(--green);padding:3px 7px;border-radius:20px}
+    footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 15px 28px}
+    @media(max-width:440px){.stats{gap:6px}.stat{padding:8px}.stat strong{font-size:19px}.surah{grid-template-columns:1fr}.surah select{width:100%}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Tahfiz Tracker</h1>
+  <p>Catat hafalan, atur waktu, dan jaga murajaah secara bertahap.</p>
+  <div class="stats">
+    <div class="stat"><strong id="doneCount">0</strong><span>Surah hafal</span></div>
+    <div class="stat"><strong id="percent">0%</strong><span>Progres Juz 30</span></div>
+    <div class="stat"><strong id="daysLeft">—</strong><span>Hari menuju target</span></div>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>Progres hafalan</h2>
+    <div class="bar"><i id="progressBar"></i></div>
+    <p class="muted" id="progressText">0 dari 37 surah ditandai hafal.</p>
+    <div class="row">
+      <div><label for="deadline">Tanggal target/setoran akhir</label><input id="deadline" type="date"></div>
+      <div><label for="weeklyGoal">Target surah per minggu</label><input id="weeklyGoal" type="number" min="1" max="37" value="2"></div>
+    </div>
+    <button id="saveGoal" style="margin-top:12px">Simpan target</button>
+  </section>
+
+  <section class="card">
+    <h2>Daftar surah Juz 30</h2>
+    <p class="muted">Ubah status sesuai kondisi hafalanmu. Ikuti urutan dan standar setoran dari guru tahfiz jika berbeda.</p>
+    <div id="surahList" class="surah-list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Pembagian waktu hari ini</h2>
+    <p class="muted">Pilih durasi sesuai keadaan. Target kecil tetap lebih baik daripada menunda seluruhnya.</p>
+    <div class="row">
+      <button class="secondary duration" data-min="10">Sibuk · 10 menit</button>
+      <button class="secondary duration" data-min="25">Normal · 25 menit</button>
+      <button class="secondary duration" data-min="40">Luang · 40 menit</button>
+    </div>
+    <div id="timePlan" class="notice" style="margin-top:12px">Pilih salah satu durasi untuk melihat pembagian waktu.</div>
+    <label for="minutesDone">Menit belajar yang selesai hari ini</label>
+    <div class="row"><input id="minutesDone" type="number" min="0" placeholder="Contoh: 20"><button id="saveMinutes">Catat waktu</button></div>
+    <p class="muted" id="todayTotal">Belum ada waktu belajar tercatat hari ini.</p>
+  </section>
+
+  <section class="card">
+    <h2>Jadwal dan pengingat</h2>
+    <div class="row">
+      <div><label for="taskType">Kegiatan</label><select id="taskType"><option>Hafalan baru</option><option>Murajaah</option><option>Setoran</option></select></div>
+      <div><label for="taskTime">Waktu</label><input id="taskTime" type="time" value="18:30"></div>
+    </div>
+    <label for="taskNote">Catatan (opsional)</label><input id="taskNote" placeholder="Contoh: ulang Surah An-Naba">
+    <button id="addTask" style="margin-top:10px">Tambah jadwal</button>
+    <div id="scheduleList" style="margin-top:12px"></div>
+    <div class="notice" style="margin-top:12px">
+      Pengingat browser memerlukan izin notifikasi. Pada versi gratis ini, pengingat paling dapat diandalkan saat aplikasi dibuka. Android dapat membatasi proses latar belakang, jadi aplikasi ini belum menjamin notifikasi tepat waktu ketika ditutup.
+    </div>
+    <button id="enableNotifications" class="secondary" style="margin-top:10px">Aktifkan izin notifikasi</button>
+    <p class="muted" id="notificationStatus">Status notifikasi belum diperiksa.</p>
+  </section>
+
+  <section class="card">
+    <h2>Catatan evaluasi</h2>
+    <label for="reflection">Apa yang sudah lancar dan apa yang perlu diulang?</label>
+    <textarea id="reflection" rows="3" placeholder="Tulis evaluasi singkat hari ini..."></textarea>
+    <button id="saveReflection" style="margin-top:10px">Simpan catatan</button>
+    <p class="muted" id="reflectionStatus"></p>
+  </section>
+  <section class="card">
+    <h2>Data aplikasi</h2>
+    <p class="muted">Data disimpan di browser pada perangkat ini. Jangan hapus data situs/browser jika ingin mempertahankan progres. Ekspor cadangan tersedia di bawah.</p>
+    <div class="row"><button id="exportData" class="secondary">Unduh cadangan</button><button id="resetData" class="secondary">Reset semua data</button></div>
+  </section>
+</main>
+<footer>Tahfiz Tracker · Aplikasi pribadi untuk membantu konsistensi belajar.</footer>
+<script>
+const surahs = [
+["An-Naba",78],["An-Nazi'at",79],["'Abasa",80],["At-Takwir",81],["Al-Infitar",82],["Al-Mutaffifin",83],["Al-Insyiqaq",84],["Al-Buruj",85],["At-Tariq",86],["Al-A'la",87],["Al-Ghasyiyah",88],["Al-Fajr",89],["Al-Balad",90],["Asy-Syams",91],["Al-Lail",92],["Ad-Duha",93],["Asy-Syarh",94],["At-Tin",95],["Al-'Alaq",96],["Al-Qadr",97],["Al-Bayyinah",98],["Az-Zalzalah",99],["Al-'Adiyat",100],["Al-Qari'ah",101],["At-Takatsur",102],["Al-'Asr",103],["Al-Humazah",104],["Al-Fil",105],["Quraisy",106],["Al-Ma'un",107],["Al-Kausar",108],["Al-Kafirun",109],["An-Nasr",110],["Al-Lahab",111],["Al-Ikhlas",112],["Al-Falaq",113],["An-Nas",114]
+];
+const key='tahfizTrackerV1';
+let data=JSON.parse(localStorage.getItem(key)||'{}');
+data.statuses=data.statuses||{};data.tasks=data.tasks||[];data.minutes=data.minutes||{};data.notes=data.notes||'';
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(key,JSON.stringify(data));render();}
+function render(){
+  const done=surahs.filter(s=>data.statuses[s[1]]==='Hafal').length;
+  const pct=Math.round(done/surahs.length*100);
+  $('doneCount').textContent=done;$('percent').textContent=pct+'%';$('progressBar').style.width=pct+'%';
+  $('progressText').textContent=`${done} dari ${surahs.length} surah ditandai hafal.`;
+  if(data.deadline){$('deadline').value=data.deadline;let diff=Math.ceil((new Date(data.deadline+'T23:59:59')-new Date())/86400000);$('daysLeft').textContent=diff>=0?diff:'Lewat';}else $('daysLeft').textContent='—';
+  $('weeklyGoal').value=data.weeklyGoal||2;
+  $('surahList').innerHTML=surahs.map(([name,no])=>`<div class="surah"><div><strong>${name}</strong><small>Surah ke-${no}</small></div><select aria-label="Status ${name}" data-surah="${no}"><option value="Belum">Belum</option><option value="Proses">Sedang dihafal</option><option value="Hafal">Hafal</option></select></div>`).join('');
+  document.querySelectorAll('[data-surah]').forEach(el=>{el.value=data.statuses[el.dataset.surah]||'Belum';el.addEventListener('change',()=>{data.statuses[el.dataset.surah]=el.value;save();});});
+  $('scheduleList').innerHTML=data.tasks.length?data.tasks.slice().sort((a,b)=>a.time.localeCompare(b.time)).map((t,i)=>`<div class="schedule-item"><div><strong>${t.time} · ${t.type}</strong><div class="muted">${escapeHtml(t.note||'Tanpa catatan')}</div></div><button class="small secondary" data-remove="${data.tasks.indexOf(t)}">Hapus</button></div>`).join(''):'<p class="muted">Belum ada jadwal. Tambahkan waktu yang realistis.</p>';
+  document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{data.tasks.splice(Number(b.dataset.remove),1);save();});
+  const today=new Date().toISOString().slice(0,10);$('todayTotal').textContent=`Total tercatat hari ini: ${data.minutes[today]||0} menit.`;
+  $('reflection').value=data.notes||'';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('saveGoal').onclick=()=>{data.deadline=$('deadline').value;data.weeklyGoal=Math.max(1,Math.min(37,Number($('weeklyGoal').value)||2));save();};
+document.querySelectorAll('.duration').forEach(b=>b.onclick=()=>{
+ const m=Number(b.dataset.min);let parts=m===10?[5,5,0]:m===25?[10,10,5]:[15,15,10];
+ $('timePlan').innerHTML=`<strong>${m} menit:</strong><br>• ${parts[0]} menit hafalan baru<br>• ${parts[1]} menit murajaah<br>• ${parts[2]} menit evaluasi/setoran.`;
+});
+$('saveMinutes').onclick=()=>{const n=Math.max(0,Number($('minutesDone').value)||0),today=new Date().toISOString().slice(0,10);data.minutes[today]=(data.minutes[today]||0)+n;$('minutesDone').value='';save();};
+$('addTask').onclick=()=>{if(!$('taskTime').value){alert('Pilih waktu terlebih dahulu.');return;}data.tasks.push({type:$('taskType').value,time:$('taskTime').value,note:$('taskNote').value.trim()});$('taskNote').value='';save();};
+$('enableNotifications').onclick=async()=>{
+ if(!('Notification' in window)){$('notificationStatus').textContent='Browser ini tidak mendukung notifikasi.';return;}
+ const p=await Notification.requestPermission();$('notificationStatus').textContent=p==='granted'?'Izin notifikasi diberikan. Biarkan aplikasi terbuka agar pemeriksaan jadwal berjalan.':'Izin notifikasi belum diberikan.';
+};
+$('saveReflection').onclick=()=>{data.notes=$('reflection').value;$('reflectionStatus').textContent='Catatan tersimpan.';save();};
+$('exportData').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cadangan-tahfiz.json';a.click();URL.revokeObjectURL(a.href);};
+$('resetData').onclick=()=>{if(confirm('Hapus seluruh progres dan jadwal dari perangkat ini?')){localStorage.removeItem(key);data={statuses:{},tasks:[],minutes:{},notes:''};save();}};
+let lastAlert='';
+function checkReminders(){
+ if(!('Notification'in window)||Notification.permission!=='granted')return;
+ const now=new Date(),hm=now.toTimeString().slice(0,5),stamp=now.toISOString().slice(0,10)+' '+hm;
+ if(stamp===lastAlert)return;
+ const due=data.tasks.filter(t=>t.time===hm);
+ due.forEach(t=>new Notification('Waktunya tahfiz',{body:t.type+(t.note?' · '+t.note:'')}));
+ if(due.length)lastAlert=stamp;
+}
+setInterval(checkReminders,20000);
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
